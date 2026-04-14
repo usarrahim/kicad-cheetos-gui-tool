@@ -1,0 +1,24 @@
+# Python cache and bytecode
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+
+# Build artifacts
+build/
+dist/
+*.spec
+
+# Packaging outputs
+releases/
+*.zip
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
