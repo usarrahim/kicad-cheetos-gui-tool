@@ -16,8 +16,11 @@ You do not need Python or build scripts.
   - `CompLib/symbols`
   - `CompLib/footprints`
   - `CompLib/3d_models`
+- Maintains a single symbol library file:
+  - `CompLib/symbols/Kicad-Cheetos.kicad_sym`
+  - Incoming `.kicad_sym` content is merged into this base file
 - Routes files by extension:
-  - `.kicad_sym` -> `symbols`
+  - `.kicad_sym` -> merged into base symbol file
   - `.kicad_mod` -> `footprints`
   - `.step`, `.stp`, `.wrl` -> `3d_models`
 - Supports drag-and-drop and clipboard paste (`Ctrl+V`)

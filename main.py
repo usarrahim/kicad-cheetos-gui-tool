@@ -2,6 +2,7 @@ import shutil
 import sys
 import zipfile
 from pathlib import Path
+import re
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QFont, QIcon, QKeySequence, QPalette
@@ -97,6 +98,7 @@ class MainWindow(QMainWindow):
         ".stp": "3d_models",
         ".wrl": "3d_models",
     }
+    SYMBOL_LIBRARY_FILENAME = "Kicad-Cheetos.kicad_sym"
     TRANSLATIONS = {
         "tr": {
             "title": "Kicad-Cheetos",
@@ -132,6 +134,9 @@ class MainWindow(QMainWindow):
             "copied_count": "Kopyalanan",
             "skipped_count": "Atlanan",
             "paste_no_files": "Panoda işlenebilir dosya bulunamadı.",
+            "symbols_created": "Sembol kütüphanesi oluşturuldu",
+            "symbols_merged": "Semboller birleştirildi",
+            "symbols_exists": "Sembol zaten var, atlandı",
         },
         "en": {
             "title": "Kicad-Cheetos",
@@ -167,6 +172,9 @@ class MainWindow(QMainWindow):
             "copied_count": "Copied",
             "skipped_count": "Skipped",
             "paste_no_files": "No supported files found in clipboard.",
+            "symbols_created": "Symbol library created",
+            "symbols_merged": "Symbols merged",
+            "symbols_exists": "Symbol already exists, skipped",
         },
     }
 
@@ -181,6 +189,7 @@ class MainWindow(QMainWindow):
 
         self.project_root = None
         self.complib_root = None
+        self.symbols_library_path = None
 
         central = QWidget()
         outer_layout = QVBoxLayout()
@@ -289,6 +298,9 @@ class MainWindow(QMainWindow):
 
         self.project_root = Path(selected)
         self.complib_root = self.project_root / "CompLib"
+        self.symbols_library_path = (
+            self.complib_root / "symbols" / self.SYMBOL_LIBRARY_FILENAME
+        )
         self.ensure_structure()
 
         self.apply_texts()
@@ -339,12 +351,103 @@ class MainWindow(QMainWindow):
             self.log(f"{self.tr('skipped')}: {source_path.name} ({self.tr('unsupported_ext')}: {ext})")
             return False
 
+        if ext == ".kicad_sym":
+            return self.merge_symbol_library_from_file(source_path)
+
         target_dir = self.complib_root / target_subfolder
         target_file = target_dir / source_path.name
 
         shutil.copy2(source_path, target_file)
         self.log(f"{self.tr('copied')}: {source_path.name} -> {target_subfolder}")
         return True
+
+    def merge_symbol_library_from_file(self, source_path: Path) -> bool:
+        try:
+            content = source_path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            content = source_path.read_text(encoding="utf-8", errors="ignore")
+        except Exception as exc:
+            self.log(f"{self.tr('error')}: {source_path.name} ({exc})")
+            return False
+
+        merged_count, duplicate_count, created = self.merge_symbol_library_content(content)
+
+        if created:
+            self.log(f"{self.tr('symbols_created')}: {self.SYMBOL_LIBRARY_FILENAME}")
+        if merged_count:
+            self.log(f"{self.tr('symbols_merged')}: {source_path.name} (+{merged_count})")
+        if duplicate_count:
+            self.log(f"{self.tr('symbols_exists')}: {source_path.name} ({duplicate_count})")
+        return merged_count > 0 or created
+
+    def merge_symbol_library_content(self, incoming_text: str):
+        incoming_blocks = self.extract_symbol_blocks(incoming_text)
+        if not incoming_blocks:
+            return 0, 0, False
+
+        if not self.symbols_library_path.exists():
+            base_text = incoming_text.strip() + "\n"
+            self.symbols_library_path.write_text(base_text, encoding="utf-8")
+            return len(incoming_blocks), 0, True
+
+        base_text = self.symbols_library_path.read_text(encoding="utf-8")
+        existing_names = {name for name, _ in self.extract_symbol_blocks(base_text)}
+
+        new_blocks = []
+        duplicate_count = 0
+        for name, block in incoming_blocks:
+            if name and name in existing_names:
+                duplicate_count += 1
+                continue
+            if name:
+                existing_names.add(name)
+            new_blocks.append(block.rstrip())
+
+        if not new_blocks:
+            return 0, duplicate_count, False
+
+        insertion_index = base_text.rstrip().rfind(")")
+        if insertion_index == -1:
+            return 0, duplicate_count, False
+
+        insertion_payload = "\n" + "\n".join(new_blocks) + "\n"
+        updated_text = (
+            base_text[:insertion_index] + insertion_payload + base_text[insertion_index:]
+        )
+        self.symbols_library_path.write_text(updated_text, encoding="utf-8")
+        return len(new_blocks), duplicate_count, False
+
+    def extract_symbol_blocks(self, library_text: str):
+        blocks = []
+        i = 0
+        text_len = len(library_text)
+        marker = "(symbol "
+
+        while i < text_len:
+            start = library_text.find(marker, i)
+            if start == -1:
+                break
+
+            depth = 0
+            end = start
+            while end < text_len:
+                char = library_text[end]
+                if char == "(":
+                    depth += 1
+                elif char == ")":
+                    depth -= 1
+                    if depth == 0:
+                        end += 1
+                        break
+                end += 1
+
+            block = library_text[start:end]
+            match = re.search(r'\(symbol\s+"([^"]+)"', block)
+            symbol_name = match.group(1) if match else ""
+            blocks.append((symbol_name, block))
+            i = end
+
+        return blocks
 
     def process_zip_file(self, zip_path: Path):
         moved_count = 0
@@ -363,6 +466,23 @@ class MainWindow(QMainWindow):
 
                     if not target_subfolder:
                         skipped_count += 1
+                        continue
+
+                    if member_ext == ".kicad_sym":
+                        try:
+                            content = archive.read(member).decode("utf-8")
+                        except UnicodeDecodeError:
+                            content = archive.read(member).decode("utf-8", errors="ignore")
+                        merged_count, duplicate_count, created = self.merge_symbol_library_content(content)
+                        if created:
+                            self.log(f"{self.tr('symbols_created')}: {self.SYMBOL_LIBRARY_FILENAME}")
+                        if merged_count:
+                            self.log(f"{self.tr('copied_zip')}: {member_name} -> symbols (+{merged_count})")
+                            moved_count += 1
+                        else:
+                            skipped_count += 1
+                        if duplicate_count:
+                            self.log(f"{self.tr('symbols_exists')}: {member_name} ({duplicate_count})")
                         continue
 
                     target_dir = self.complib_root / target_subfolder
