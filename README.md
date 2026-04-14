@@ -1,30 +1,37 @@
 # Kicad-Cheetos
 
-Kicad-Cheetos is a desktop helper tool that speeds up KiCad library management by routing dropped or pasted files into a standard `CompLib` folder structure.
+Kicad-Cheetos is a desktop utility for organizing KiCad library assets into a consistent project-local `CompLib` structure. It is designed to speed up daily library import tasks with a modern GUI workflow.
 
-## Key Features
+## Download (End Users)
 
-- Project folder picker with automatic `CompLib` setup:
+You do not need Python or build scripts.
+
+1. Open the repository **Releases** page.
+2. Download `Kicad-Cheetos-portable.zip`.
+3. Extract and run `Kicad-Cheetos.exe`.
+
+## What It Does
+
+- Creates required folders under selected project root:
   - `CompLib/symbols`
   - `CompLib/footprints`
   - `CompLib/3d_models`
-- Drag-and-drop file ingestion
-- Clipboard paste support (`Ctrl+V`) for file paths
-- ZIP ingestion: supported files inside archives are extracted and routed automatically
-- File type routing:
+- Routes files by extension:
   - `.kicad_sym` -> `symbols`
   - `.kicad_mod` -> `footprints`
   - `.step`, `.stp`, `.wrl` -> `3d_models`
-- Theme support (Dark / Light) from the settings popup
-- Language support (Turkish / English) from the settings popup
-- Responsive UI with default window size `850x600`
+- Supports drag-and-drop and clipboard paste (`Ctrl+V`)
+- Supports `.zip` input and routes supported files from inside archives
+- Includes a settings popup for theme (Dark/Light) and language (TR/EN)
 
-## Requirements
+## Developer Setup
+
+### Requirements
 
 - Windows 10/11
-- Python 3.10+ (recommended)
+- Python 3.10+
 
-## Local Development
+### Run Locally
 
 ```powershell
 python -m venv .venv
@@ -33,7 +40,7 @@ pip install -r requirements.txt
 python main.py
 ```
 
-## Build Windows EXE
+### Build EXE
 
 ```powershell
 .\build_exe.bat
@@ -43,24 +50,7 @@ Output:
 
 `dist\Kicad-Cheetos\Kicad-Cheetos.exe`
 
-## Clean Before Fresh Build
-
-Use this before creating a fresh release build:
-
-```powershell
-.\clean_artifacts.bat
-```
-
-Then rebuild:
-
-```powershell
-.\build_exe.bat
-.\build_portable.bat
-```
-
-## Build Portable Package
-
-Creates a downloadable portable ZIP package from the built app folder.
+### Build Portable ZIP
 
 ```powershell
 .\build_portable.bat
@@ -70,28 +60,8 @@ Output:
 
 `releases\Kicad-Cheetos-portable.zip`
 
-## GitHub Upload Notes
+## Release / GitHub Notes
 
-- Do **not** commit `build/`, `dist/`, `releases/`, `.venv/`, or `*.spec`
-- These are already ignored by `.gitignore`
-- Commit source files only, then upload portable ZIP as a GitHub Release asset
-
-## Repository Structure
-
-```text
-.
-├── main.py
-├── requirements.txt
-├── build_exe.bat
-├── build_portable.bat
-├── clean_artifacts.bat
-├── favicon.ico
-├── logo.png
-└── README.md
-```
-
-## Release Notes
-
-- EXE icon is provided by `favicon.ico`
-- App window icon is provided by `logo.png`
-- Portable package is a zipped `onedir` build for user-friendly distribution
+- Build outputs and caches are ignored by `.gitignore`.
+- Commit source files only.
+- Upload `releases\Kicad-Cheetos-portable.zip` as a GitHub Release asset.

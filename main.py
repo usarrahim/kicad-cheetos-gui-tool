@@ -25,7 +25,6 @@ from PySide6.QtWidgets import (
 
 
 def resource_path(relative_path: str) -> str:
-    """Resolve asset paths for both dev and PyInstaller builds."""
     base_path = getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)
     return str(Path(base_path) / relative_path)
 
@@ -104,6 +103,7 @@ class MainWindow(QMainWindow):
             "header": "Kicad-Cheetos",
             "description": "Proje klasörü seç, CompLib yapısını oluştur ve dosyaları otomatik dağıt.",
             "select_project": "Proje klasörü seç",
+            "select_project_dialog": "Proje ana klasörünü seç",
             "path_not_selected": "Henüz proje klasörü seçilmedi",
             "drop_title": "Dosyaları buraya sürükleyip bırak",
             "drop_subtitle": ".kicad_sym -> symbols | .kicad_mod -> footprints | .step/.wrl -> 3d_models | .zip -> otomatik ayrıştırma | Ctrl+V -> yapıştır",
@@ -127,6 +127,7 @@ class MainWindow(QMainWindow):
             "zip_opening": "ZIP açılıyor",
             "zip_invalid": "geçersiz zip dosyası",
             "zip_done": "ZIP tamamlandı",
+            "error": "HATA",
             "done": "Tamamlandı",
             "copied_count": "Kopyalanan",
             "skipped_count": "Atlanan",
@@ -137,6 +138,7 @@ class MainWindow(QMainWindow):
             "header": "Kicad-Cheetos",
             "description": "Pick project folder, create CompLib structure, and route files automatically.",
             "select_project": "Select project folder",
+            "select_project_dialog": "Select project root folder",
             "path_not_selected": "Project folder not selected yet",
             "drop_title": "Drag and drop files here",
             "drop_subtitle": ".kicad_sym -> symbols | .kicad_mod -> footprints | .step/.wrl -> 3d_models | .zip -> auto extract | Ctrl+V -> paste",
@@ -160,6 +162,7 @@ class MainWindow(QMainWindow):
             "zip_opening": "Opening ZIP",
             "zip_invalid": "invalid zip file",
             "zip_done": "ZIP processed",
+            "error": "ERROR",
             "done": "Done",
             "copied_count": "Copied",
             "skipped_count": "Skipped",
@@ -280,7 +283,7 @@ class MainWindow(QMainWindow):
             self.log(self.tr("paste_no_files"))
 
     def select_project_folder(self):
-        selected = QFileDialog.getExistingDirectory(self, "Proje ana klasörünü seç")
+        selected = QFileDialog.getExistingDirectory(self, self.tr("select_project_dialog"))
         if not selected:
             return
 
@@ -339,7 +342,6 @@ class MainWindow(QMainWindow):
         target_dir = self.complib_root / target_subfolder
         target_file = target_dir / source_path.name
 
-        # Existing files are overwritten deliberately for faster library updates.
         shutil.copy2(source_path, target_file)
         self.log(f"{self.tr('copied')}: {source_path.name} -> {target_subfolder}")
         return True
@@ -375,7 +377,7 @@ class MainWindow(QMainWindow):
             self.log(f"{self.tr('skipped')}: {zip_path.name} ({self.tr('zip_invalid')})")
             return 0, 1
         except Exception as exc:
-            self.log(f"HATA: {zip_path.name} islenemedi ({exc})")
+            self.log(f"{self.tr('error')}: {zip_path.name} ({exc})")
             return 0, 1
 
         self.log(
