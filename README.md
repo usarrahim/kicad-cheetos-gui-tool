@@ -17,7 +17,7 @@ You do not need Python or build scripts.
   - `CompLib/footprints`
   - `CompLib/3d_models`
 - Maintains a single symbol library file:
-  - `CompLib/symbols/Kicad-Cheetos.kicad_sym`
+  - `CompLib/symbols/project-name_complist.kicad_sym`
   - Incoming `.kicad_sym` content is merged into this base file
 - Routes files by extension:
   - `.kicad_sym` -> merged into base symbol file

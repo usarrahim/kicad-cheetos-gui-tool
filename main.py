@@ -98,7 +98,7 @@ class MainWindow(QMainWindow):
         ".stp": "3d_models",
         ".wrl": "3d_models",
     }
-    SYMBOL_LIBRARY_FILENAME = "Kicad-Cheetos.kicad_sym"
+    SYMBOL_LIBRARY_FILENAME = "project-name_complist.kicad_sym"
     TRANSLATIONS = {
         "tr": {
             "title": "Kicad-Cheetos",
