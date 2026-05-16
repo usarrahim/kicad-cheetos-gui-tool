@@ -7,8 +7,9 @@ Kicad-Cheetos is a desktop utility for organizing KiCad library assets into a co
 You do not need Python or build scripts.
 
 1. Open the repository **Releases** page.
-2. Download `Kicad-Cheetos-portable.zip`.
-3. Extract and run `Kicad-Cheetos.exe`.
+2. Download `Kicad-Cheetos-Setup.exe`.
+3. Run setup and complete the installer wizard.
+4. Launch **Kicad-Cheetos** from Start Menu or Desktop shortcut.
 
 ## What It Does
 
@@ -21,7 +22,7 @@ You do not need Python or build scripts.
   - Incoming `.kicad_sym` content is merged into this base file
 - Routes files by extension:
   - `.kicad_sym` -> merged into base symbol file
-  - `.kicad_mod` -> `footprints`
+  - `.kicad_mod` -> `footprints/<project-name>_custom.pretty`
   - `.step`, `.stp`, `.wrl` -> `3d_models`
 - Supports drag-and-drop and clipboard paste (`Ctrl+V`)
 - Supports `.zip` input and routes supported files from inside archives
@@ -63,8 +64,21 @@ Output:
 
 `releases\Kicad-Cheetos-portable.zip`
 
+### Build Windows Installer (Setup EXE)
+
+Prerequisite: [Inno Setup 6](https://jrsoftware.org/isdl.php)
+
+```powershell
+.\build_setup.bat
+```
+
+Output:
+
+`releases\Kicad-Cheetos-Setup.exe`
+
 ## Release / GitHub Notes
 
 - Build outputs and caches are ignored by `.gitignore`.
 - Commit source files only.
-- Upload `releases\Kicad-Cheetos-portable.zip` as a GitHub Release asset.
+- Upload `releases\Kicad-Cheetos-Setup.exe` as primary GitHub Release asset.
+- Optional: also upload `releases\Kicad-Cheetos-portable.zip`.

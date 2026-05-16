@@ -190,6 +190,7 @@ class MainWindow(QMainWindow):
         self.project_root = None
         self.complib_root = None
         self.symbols_library_path = None
+        self.footprint_pretty_dir = None
 
         central = QWidget()
         outer_layout = QVBoxLayout()
@@ -301,6 +302,9 @@ class MainWindow(QMainWindow):
         self.symbols_library_path = (
             self.complib_root / "symbols" / self.SYMBOL_LIBRARY_FILENAME
         )
+        self.footprint_pretty_dir = (
+            self.complib_root / "footprints" / f"{self.project_root.name}_custom.pretty"
+        )
         self.ensure_structure()
 
         self.apply_texts()
@@ -313,6 +317,19 @@ class MainWindow(QMainWindow):
 
         for sub in ["symbols", "footprints", "3d_models"]:
             (self.complib_root / sub).mkdir(parents=True, exist_ok=True)
+
+        if self.footprint_pretty_dir:
+            self.footprint_pretty_dir.mkdir(parents=True, exist_ok=True)
+
+    def target_dir_for_extension(self, ext: str, target_subfolder: str) -> Path:
+        if ext == ".kicad_mod" and self.footprint_pretty_dir:
+            return self.footprint_pretty_dir
+        return self.complib_root / target_subfolder
+
+    def log_target_label(self, ext: str, target_subfolder: str) -> str:
+        if ext == ".kicad_mod" and self.footprint_pretty_dir:
+            return f"footprints/{self.footprint_pretty_dir.name}"
+        return target_subfolder
 
     def process_files(self, files):
         if not self.complib_root:
@@ -354,11 +371,13 @@ class MainWindow(QMainWindow):
         if ext == ".kicad_sym":
             return self.merge_symbol_library_from_file(source_path)
 
-        target_dir = self.complib_root / target_subfolder
+        target_dir = self.target_dir_for_extension(ext, target_subfolder)
         target_file = target_dir / source_path.name
 
         shutil.copy2(source_path, target_file)
-        self.log(f"{self.tr('copied')}: {source_path.name} -> {target_subfolder}")
+        self.log(
+            f"{self.tr('copied')}: {source_path.name} -> {self.log_target_label(ext, target_subfolder)}"
+        )
         return True
 
     def merge_symbol_library_from_file(self, source_path: Path) -> bool:
@@ -485,14 +504,16 @@ class MainWindow(QMainWindow):
                             self.log(f"{self.tr('symbols_exists')}: {member_name} ({duplicate_count})")
                         continue
 
-                    target_dir = self.complib_root / target_subfolder
+                    target_dir = self.target_dir_for_extension(member_ext, target_subfolder)
                     target_file = target_dir / member_name
 
                     with archive.open(member) as src, open(target_file, "wb") as dst:
                         shutil.copyfileobj(src, dst)
 
                     moved_count += 1
-                    self.log(f"{self.tr('copied_zip')}: {member_name} -> {target_subfolder}")
+                    self.log(
+                        f"{self.tr('copied_zip')}: {member_name} -> {self.log_target_label(member_ext, target_subfolder)}"
+                    )
         except zipfile.BadZipFile:
             self.log(f"{self.tr('skipped')}: {zip_path.name} ({self.tr('zip_invalid')})")
             return 0, 1

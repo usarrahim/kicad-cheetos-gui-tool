@@ -12,6 +12,7 @@ venv/
 build/
 dist/
 *.spec
+installer/Output/
 
 # Packaging outputs
 releases/
